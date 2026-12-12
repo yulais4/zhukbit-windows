@@ -1,0 +1,21 @@
+<Project Sdk="WixToolset.Sdk/5.0.2">
+  <!--
+    Установщик ZhukBit (.msi) на WiX Toolset 5. Собирается обычным dotnet build,
+    WiX скачивается из NuGet — отдельно ставить ничего не нужно.
+    Перед сборкой нужна публикация приложения в ..\publish\win-x64 (см. windows\build-msi.ps1).
+  -->
+  <PropertyGroup>
+    <ProductVersion Condition="'$(ProductVersion)' == ''">1.0.0</ProductVersion>
+    <PublishDir Condition="'$(PublishDir)' == ''">..\publish\win-x64</PublishDir>
+    <OutputName>ZhukBit-$(ProductVersion)-x64</OutputName>
+    <InstallerPlatform>x64</InstallerPlatform>
+    <Cultures>ru-RU</Cultures>
+    <!-- ICE03: DLL из Windows App SDK содержат нестандартные языковые метки — на установку не влияет -->
+    <SuppressIces>ICE03;ICE61</SuppressIces>
+    <DefineConstants>PublishDir=$(PublishDir);ProductVersion=$(ProductVersion)</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="WixToolset.UI.wixext" Version="5.0.2" />
+  </ItemGroup>
+</Project>

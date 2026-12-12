@@ -1,0 +1,84 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using BCalc.Core;
+
+namespace BCalc.Services;
+
+/// <summary>Настройки пользователя, сохраняются в %LOCALAPPDATA%\ZhukBit\settings.json.</summary>
+public sealed class AppSettings
+{
+    /// <summary>Комиссия в сотых долях процента (150 = 1.5 %). −1 — файл от старой версии, см. FeeTenths.</summary>
+    public int FeeHundredths { get; set; } = -1;
+
+    /// <summary>Старые версии хранили комиссию в десятых долях процента; переносится в FeeHundredths при загрузке.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int FeeTenths { get; set; }
+
+    /// <summary>Шаг кнопок ± и ползунка, в сотых долях процента (Converter.FeeSteps).</summary>
+    public int FeeStep { get; set; } = Converter.DefaultFeeStep;
+
+    /// <summary>Интервал автообновления в секундах; 0 — только вручную (RefreshIntervals).</summary>
+    public int RefreshSeconds { get; set; } = DefaultRefreshSeconds;
+
+    /// <summary>Варианты интервала; чаще 15 с не надо — CoinGecko ограничивает частоту запросов.</summary>
+    public static readonly int[] RefreshIntervals = [15, 30, 60, 300, 900, 0];
+    public const int DefaultRefreshSeconds = 30;
+    public FeeMode FeeMode { get; set; } = FeeMode.Add;
+    public Direction Direction { get; set; } = Direction.RubToBtc;
+    public bool FeeExpanded { get; set; } = true;
+
+    /// <summary>Язык интерфейса; null — ещё не выбран (тогда русский).</summary>
+    public AppLanguage? Language { get; set; }
+    public AppTheme Theme { get; set; } = AppTheme.System;
+    public RateSource Source { get; set; } = RateSource.Coinbase;
+}
+
+/// <summary>Тема оформления. Порядок не менять — хранится в settings.json числом.</summary>
+public enum AppTheme { System, Light, Dark }
+
+public static class SettingsStore
+{
+    private static readonly string LocalAppData =
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+
+    private static readonly string FilePath = Path.Combine(LocalAppData, "ZhukBit", "settings.json");
+
+    /// <summary>Файл от версий под старым названием BCalc — читаем один раз, если нового ещё нет.</summary>
+    private static readonly string LegacyFilePath = Path.Combine(LocalAppData, "BCalc", "settings.json");
+
+    public static AppSettings Load()
+    {
+        try
+        {
+            var path = File.Exists(FilePath) ? FilePath : LegacyFilePath;
+            if (File.Exists(path))
+            {
+                var settings = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(path)) ?? new AppSettings();
+                if (settings.FeeHundredths < 0)
+                {
+                    settings.FeeHundredths = settings.FeeTenths * 10;
+                    settings.FeeTenths = 0;
+                }
+                return settings;
+            }
+        }
+        catch
+        {
+            // Повреждённый файл — просто начинаем с настроек по умолчанию
+        }
+        return new AppSettings();
+    }
+
+    public static void Save(AppSettings settings)
+    {
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
+            File.WriteAllText(FilePath, JsonSerializer.Serialize(settings));
+        }
+        catch
+        {
+            // Настройки не критичны — не роняем приложение
+        }
+    }
+}

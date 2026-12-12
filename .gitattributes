@@ -1,0 +1,6 @@
+# Окончания строк нормализуются в репозитории
+* text=auto
+*.ps1 text eol=crlf
+*.png binary
+*.ico binary
+*.bmp binary

@@ -1,0 +1,406 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Window
+    x:Class="BCalc.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="ZhukBit">
+    <!-- Тексты интерфейса — {x:Bind S.…} из Core/Strings.cs; при смене языка код вызывает Bindings.Update() -->
+
+    <!-- Полупрозрачный материал Mica, как у системных приложений Windows 11 -->
+    <Window.SystemBackdrop>
+        <MicaBackdrop />
+    </Window.SystemBackdrop>
+
+    <Grid x:Name="RootGrid">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Собственный заголовок окна -->
+        <Grid x:Name="AppTitleBar" Height="48" Padding="16,0,140,0">
+            <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                <Image x:Name="TitleBarIcon" Width="16" Height="16" VerticalAlignment="Center" />
+                <TextBlock Text="{x:Bind S.AppTitle}" Style="{StaticResource CaptionTextBlockStyle}"
+                           VerticalAlignment="Center" />
+            </StackPanel>
+        </Grid>
+
+        <!-- Конвертер и настройки лежат в одной строке; видна одна из страниц (ShowSettings в коде) -->
+        <ScrollViewer x:Name="ConverterView" Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel Padding="24,4,24,24" Spacing="12" MaxWidth="720">
+
+                <!-- Заголовок страницы + обновление -->
+                <Grid>
+                    <TextBlock Text="{x:Bind S.Converter}" Style="{StaticResource TitleTextBlockStyle}" VerticalAlignment="Center" />
+                    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                        <ProgressRing x:Name="LoadingRing" Width="20" Height="20" IsActive="False" />
+                        <Button x:Name="RefreshButton" Click="RefreshButton_Click"
+                                ToolTipService.ToolTip="{x:Bind S.RefreshTooltip}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <SymbolIcon Symbol="Refresh" />
+                                <TextBlock Text="{x:Bind S.Refresh}" />
+                            </StackPanel>
+                            <Button.KeyboardAccelerators>
+                                <KeyboardAccelerator Key="F5" />
+                            </Button.KeyboardAccelerators>
+                        </Button>
+                        <Button Click="SettingsButton_Click" ToolTipService.ToolTip="{x:Bind S.Settings}"
+                                AutomationProperties.Name="{x:Bind S.Settings}">
+                            <FontIcon Glyph="&#xE713;" FontSize="16" />
+                        </Button>
+                    </StackPanel>
+                </Grid>
+
+                <InfoBar x:Name="ErrorBar" Severity="Error" IsOpen="False" IsClosable="True" />
+
+                <!-- Курсы -->
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Grid>
+                        <Button x:Name="PairBtcRub" Tag="RubBtc" Style="{StaticResource PairCardButtonStyle}"
+                                Click="PairButton_Click">
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="RUB/BTC" Style="{StaticResource CaptionTextBlockStyle}" Margin="0,0,28,0"
+                                           Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                                <TextBlock x:Name="RateBtcRub" Text="—" Style="{StaticResource BodyStrongTextBlockStyle}"
+                                           TextWrapping="Wrap" />
+                                <TextBlock Text="{x:Bind S.PerBtc}" Style="{StaticResource LabelTextStyle}" FontSize="12" />
+                            </StackPanel>
+                        </Button>
+                        <!-- Рамка выбранной пары: появляется плавно (OpacityTransition задаётся в коде) -->
+                        <Border x:Name="SelBtcRub" Style="{StaticResource PairSelectionStyle}" />
+                        <Button x:Name="CopyBtcRub" Style="{StaticResource CopyButtonStyle}"
+                                HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,6,6,0"
+                                Click="CopyButton_Click" IsEnabled="False">
+                            <FontIcon Glyph="&#xE8C8;" FontSize="14" />
+                        </Button>
+                    </Grid>
+                    <Grid Grid.Column="1">
+                        <Button x:Name="PairUsdRub" Tag="RubUsd" Style="{StaticResource PairCardButtonStyle}"
+                                Click="PairButton_Click">
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="RUB/USD" Style="{StaticResource CaptionTextBlockStyle}" Margin="0,0,28,0"
+                                           Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                                <TextBlock x:Name="RateUsdRub" Text="—" Style="{StaticResource BodyStrongTextBlockStyle}"
+                                           TextWrapping="Wrap" />
+                                <TextBlock Text="{x:Bind S.PerUsd}" Style="{StaticResource LabelTextStyle}" FontSize="12" />
+                            </StackPanel>
+                        </Button>
+                        <!-- Рамка выбранной пары: появляется плавно (OpacityTransition задаётся в коде) -->
+                        <Border x:Name="SelUsdRub" Style="{StaticResource PairSelectionStyle}" />
+                        <Button x:Name="CopyUsdRub" Style="{StaticResource CopyButtonStyle}"
+                                HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,6,6,0"
+                                Click="CopyButton_Click" IsEnabled="False">
+                            <FontIcon Glyph="&#xE8C8;" FontSize="14" />
+                        </Button>
+                    </Grid>
+                    <Grid Grid.Column="2">
+                        <Button x:Name="PairBtcUsd" Tag="UsdBtc" Style="{StaticResource PairCardButtonStyle}"
+                                Click="PairButton_Click">
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="USD/BTC" Style="{StaticResource CaptionTextBlockStyle}" Margin="0,0,28,0"
+                                           Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                                <TextBlock x:Name="RateBtcUsd" Text="—" Style="{StaticResource BodyStrongTextBlockStyle}"
+                                           TextWrapping="Wrap" />
+                                <TextBlock Text="{x:Bind S.PerBtc}" Style="{StaticResource LabelTextStyle}" FontSize="12" />
+                            </StackPanel>
+                        </Button>
+                        <!-- Рамка выбранной пары: появляется плавно (OpacityTransition задаётся в коде) -->
+                        <Border x:Name="SelBtcUsd" Style="{StaticResource PairSelectionStyle}" />
+                        <Button x:Name="CopyBtcUsd" Style="{StaticResource CopyButtonStyle}"
+                                HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,6,6,0"
+                                Click="CopyButton_Click" IsEnabled="False">
+                            <FontIcon Glyph="&#xE8C8;" FontSize="14" />
+                        </Button>
+                    </Grid>
+                </Grid>
+                <TextBlock x:Name="UpdatedText" Style="{StaticResource CaptionTextBlockStyle}"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <TextBlock Text="{x:Bind S.PairHint}" Style="{StaticResource CaptionTextBlockStyle}"
+                           Foreground="{ThemeResource TextFillColorTertiaryBrush}" Margin="0,-8,0,0" />
+
+                <!-- Конвертация -->
+                <Border Style="{StaticResource CardStyle}">
+                    <StackPanel Spacing="12">
+                        <TextBlock Text="{x:Bind S.Conversion}" Style="{StaticResource SubtitleTextBlockStyle}" />
+                        <Grid ColumnSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <!-- Два направления выбранной пары. Переключатели постоянные — при смене пары
+                                 меняются только подписи, поэтому отметка переключается сразу -->
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <RadioButton x:Name="DirForwardRadio" GroupName="Direction" Checked="DirectionRadio_Checked" />
+                                <RadioButton x:Name="DirBackwardRadio" GroupName="Direction" Checked="DirectionRadio_Checked" />
+                            </StackPanel>
+                            <Button Grid.Column="1" Click="SwapButton_Click" VerticalAlignment="Center"
+                                    ToolTipService.ToolTip="{x:Bind S.Swap}" AutomationProperties.Name="{x:Bind S.Swap}">
+                                <FontIcon Glyph="&#xE8AB;" FontSize="16" />
+                            </Button>
+                        </Grid>
+                        <TextBox x:Name="AmountBox" PlaceholderText="0"
+                                 InputScope="Number" TextChanged="AmountBox_TextChanged" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Комиссия: сворачивается плавным изменением высоты (AnimateFee в коде), поэтому блоки ниже
+                     сдвигаются вместе с ней, без рывка. Свёрнутая комиссия продолжает учитываться,
+                     её размер виден в заголовке. -->
+                <Border Style="{StaticResource CardStyle}" Padding="0">
+                    <StackPanel>
+                        <Button x:Name="FeeHeaderButton" Style="{StaticResource CardHeaderButtonStyle}"
+                                Click="FeeHeaderButton_Click">
+                            <Grid ColumnSpacing="12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{x:Bind S.Fee}" Style="{StaticResource SubtitleTextBlockStyle}" VerticalAlignment="Center" />
+                                <TextBlock x:Name="FeeSummary" Grid.Column="1" Style="{StaticResource BodyStrongTextBlockStyle}"
+                                           VerticalAlignment="Center"
+                                           Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                                <FontIcon Grid.Column="2" Glyph="&#xE70D;" FontSize="12" RenderTransformOrigin="0.5,0.5">
+                                    <FontIcon.RenderTransform>
+                                        <RotateTransform x:Name="FeeChevronRotation" Angle="180" />
+                                    </FontIcon.RenderTransform>
+                                </FontIcon>
+                            </Grid>
+                        </Button>
+                        <Grid x:Name="FeeContentHost">
+                            <StackPanel x:Name="FeeContent" Spacing="12" Padding="16,4,16,16" VerticalAlignment="Top">
+                                <Grid ColumnSpacing="16">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="170" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <NumberBox x:Name="FeeBox" Header="{x:Bind S.FeePercent}" Minimum="0" Maximum="100"
+                                               LargeChange="1" Value="0"
+                                               SpinButtonPlacementMode="Inline"
+                                               ValidationMode="InvalidInputOverwritten"
+                                               ValueChanged="FeeBox_ValueChanged" />
+                                    <Slider x:Name="FeeSlider" Grid.Column="1"
+                                            Minimum="0" Maximum="10" TickFrequency="1"
+                                            TickPlacement="Outside" VerticalAlignment="Bottom"
+                                            ValueChanged="FeeSlider_ValueChanged" />
+                                </Grid>
+                                <RadioButtons x:Name="FeeModeButtons" Header="{x:Bind S.FeeModeHeader}" MaxColumns="2"
+                                              SelectionChanged="FeeModeButtons_SelectionChanged">
+                                    <RadioButton Content="{x:Bind S.FeeAdd}" />
+                                    <RadioButton Content="{x:Bind S.FeeSubtract}" />
+                                </RadioButtons>
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- Результат -->
+                <Border Style="{StaticResource CardStyle}">
+                    <StackPanel Spacing="12">
+                        <TextBlock Text="{x:Bind S.Result}" Style="{StaticResource SubtitleTextBlockStyle}" />
+                        <TextBlock x:Name="ResultHint" Style="{StaticResource LabelTextStyle}" />
+
+                        <Grid x:Name="ResultGrid" RowSpacing="10" ColumnSpacing="8" Visibility="Collapsed">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <!-- Строки 0 и 1 скрываются, если комиссия 0 % (см. Recalculate) -->
+                            <TextBlock x:Name="WithoutFeeLabel" Text="{x:Bind S.WithoutFee}" Style="{StaticResource LabelTextStyle}" />
+                            <TextBlock x:Name="WithoutFeeText" Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                       Style="{StaticResource BodyTextBlockStyle}" IsTextSelectionEnabled="True" />
+                            <Button x:Name="CopyWithoutFee" Grid.Column="2" Style="{StaticResource CopyButtonStyle}"
+                                    Click="CopyButton_Click">
+                                <FontIcon Glyph="&#xE8C8;" FontSize="14" />
+                            </Button>
+
+                            <TextBlock x:Name="FeeLabel" Grid.Row="1" Style="{StaticResource LabelTextStyle}" />
+                            <StackPanel x:Name="FeeValuePanel" Grid.Row="1" Grid.Column="1" HorizontalAlignment="Right">
+                                <TextBlock x:Name="FeeText" HorizontalAlignment="Right"
+                                           Style="{StaticResource BodyTextBlockStyle}" IsTextSelectionEnabled="True" />
+                                <TextBlock x:Name="FeeSourceText" HorizontalAlignment="Right" FontSize="12"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                           IsTextSelectionEnabled="True" />
+                            </StackPanel>
+                            <Button x:Name="CopyFee" Grid.Row="1" Grid.Column="2" Style="{StaticResource CopyButtonStyle}"
+                                    VerticalAlignment="Top"
+                                    Click="CopyButton_Click">
+                                <FontIcon Glyph="&#xE8C8;" FontSize="14" />
+                            </Button>
+
+                            <Border Grid.Row="2" Grid.ColumnSpan="3" CornerRadius="6" Padding="12,8,8,8"
+                                    Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                                <Grid ColumnSpacing="8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock x:Name="WithFeeLabel" Style="{StaticResource BodyStrongTextBlockStyle}"
+                                               VerticalAlignment="Center" />
+                                    <TextBlock x:Name="WithFeeText" Grid.Column="1" VerticalAlignment="Center"
+                                               Style="{StaticResource SubtitleTextBlockStyle}"
+                                               Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                                               IsTextSelectionEnabled="True" />
+                                    <Button x:Name="CopyWithFee" Grid.Column="2" Style="{StaticResource CopyButtonStyle}"
+                                            Click="CopyButton_Click">
+                                        <FontIcon Glyph="&#xE8C8;" FontSize="16" />
+                                    </Button>
+                                </Grid>
+                            </Border>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <TextBlock x:Name="FooterText" Style="{StaticResource CaptionTextBlockStyle}"
+                           Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Настройки: карточки как в «Параметрах» Windows 11. Изменения применяются сразу и сохраняются. -->
+        <ScrollViewer x:Name="SettingsView" Grid.Row="1" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+            <StackPanel Padding="24,4,24,24" Spacing="4" MaxWidth="720">
+                <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,12">
+                    <Button x:Name="SettingsBackButton" Style="{StaticResource NavigationBackButtonNormalStyle}"
+                            Click="SettingsBack_Click" ToolTipService.ToolTip="{x:Bind S.Back}"
+                            AutomationProperties.Name="{x:Bind S.Back}">
+                        <Button.KeyboardAccelerators>
+                            <KeyboardAccelerator Key="Escape" />
+                        </Button.KeyboardAccelerators>
+                    </Button>
+                    <TextBlock Text="{x:Bind S.Settings}" Style="{StaticResource TitleTextBlockStyle}" VerticalAlignment="Center" />
+                </StackPanel>
+
+                <Border Style="{StaticResource CardStyle}">
+                    <Grid ColumnSpacing="16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <FontIcon Glyph="&#xF2B7;" FontSize="20" VerticalAlignment="Center" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock Text="{x:Bind S.Language}" Style="{StaticResource BodyTextBlockStyle}" />
+                            <TextBlock Text="{x:Bind S.LanguageHint}" Style="{StaticResource CaptionTextBlockStyle}"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        </StackPanel>
+                        <ComboBox x:Name="LanguageBox" Grid.Column="2" MinWidth="180" VerticalAlignment="Center"
+                                  SelectionChanged="LanguageBox_SelectionChanged"
+                                  AutomationProperties.Name="{x:Bind S.Language}" />
+                    </Grid>
+                </Border>
+
+                <Border Style="{StaticResource CardStyle}">
+                    <Grid ColumnSpacing="16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <FontIcon Glyph="&#xE790;" FontSize="20" VerticalAlignment="Center" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock Text="{x:Bind S.Theme}" Style="{StaticResource BodyTextBlockStyle}" />
+                            <TextBlock Text="{x:Bind S.ThemeHint}" Style="{StaticResource CaptionTextBlockStyle}"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        </StackPanel>
+                        <ComboBox x:Name="ThemeBox" Grid.Column="2" MinWidth="180" VerticalAlignment="Center"
+                                  SelectionChanged="ThemeBox_SelectionChanged"
+                                  AutomationProperties.Name="{x:Bind S.Theme}" />
+                    </Grid>
+                </Border>
+
+                <Border Style="{StaticResource CardStyle}">
+                    <Grid ColumnSpacing="16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <FontIcon Glyph="&#xE916;" FontSize="20" VerticalAlignment="Center" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock Text="{x:Bind S.RefreshInterval}" Style="{StaticResource BodyTextBlockStyle}" />
+                            <TextBlock Text="{x:Bind S.RefreshIntervalHint}" Style="{StaticResource CaptionTextBlockStyle}"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <ComboBox x:Name="RefreshBox" Grid.Column="2" MinWidth="180" VerticalAlignment="Center"
+                                  SelectionChanged="RefreshBox_SelectionChanged"
+                                  AutomationProperties.Name="{x:Bind S.RefreshInterval}" />
+                    </Grid>
+                </Border>
+
+                <Border Style="{StaticResource CardStyle}">
+                    <Grid ColumnSpacing="16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <FontIcon Glyph="&#xE8EF;" FontSize="20" VerticalAlignment="Center" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock Text="{x:Bind S.FeeStep}" Style="{StaticResource BodyTextBlockStyle}" />
+                            <TextBlock Text="{x:Bind S.FeeStepHint}" Style="{StaticResource CaptionTextBlockStyle}"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <ComboBox x:Name="FeeStepBox" Grid.Column="2" MinWidth="180" VerticalAlignment="Center"
+                                  SelectionChanged="FeeStepBox_SelectionChanged"
+                                  AutomationProperties.Name="{x:Bind S.FeeStep}" />
+                    </Grid>
+                </Border>
+
+                <Border Style="{StaticResource CardStyle}">
+                    <StackPanel Spacing="12">
+                        <Grid ColumnSpacing="16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <FontIcon Glyph="&#xE774;" FontSize="20" VerticalAlignment="Center" />
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Text="{x:Bind S.RateSource}" Style="{StaticResource BodyTextBlockStyle}" />
+                                <TextBlock Text="{x:Bind S.RateSourceHint}" Style="{StaticResource CaptionTextBlockStyle}"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Grid>
+                        <StackPanel Spacing="4" Margin="36,0,0,0">
+                            <RadioButton x:Name="SourceCoinbase" Tag="Coinbase" GroupName="RateSource" Checked="SourceRadio_Checked">
+                                <StackPanel>
+                                    <TextBlock><Run Text="Coinbase" /><Run Text="{x:Bind S.DefaultSuffix}" /></TextBlock>
+                                    <TextBlock Text="{x:Bind S.NoteCoinbase}" Style="{StaticResource CaptionTextBlockStyle}"
+                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </RadioButton>
+                            <RadioButton x:Name="SourceCoinGecko" Tag="CoinGecko" GroupName="RateSource" Checked="SourceRadio_Checked">
+                                <StackPanel>
+                                    <TextBlock Text="CoinGecko" />
+                                    <TextBlock Text="{x:Bind S.NoteCoinGecko}" Style="{StaticResource CaptionTextBlockStyle}"
+                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </RadioButton>
+                            <RadioButton x:Name="SourceBlockchain" Tag="Blockchain" GroupName="RateSource" Checked="SourceRadio_Checked">
+                                <StackPanel>
+                                    <TextBlock Text="Blockchain.com" />
+                                    <TextBlock Text="{x:Bind S.NoteBlockchain}" Style="{StaticResource CaptionTextBlockStyle}"
+                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </RadioButton>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</Window>

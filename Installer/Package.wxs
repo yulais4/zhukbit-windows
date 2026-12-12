@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  MSI-пакет ZhukBit.
+  * Установка для всех пользователей в "C:\Program Files\ZhukBit" (папку можно сменить в мастере).
+  * Ярлыки в меню «Пуск» и на рабочем столе, иконка в «Приложения и возможности».
+  * MajorUpgrade: новая сборка ставится поверх старой (в том числе с тем же номером версии), старая удаляется автоматически.
+  * UpgradeCode менять нельзя — по нему Windows понимает, что это то же приложение.
+  Тексты в MSI хранятся в кодировке 1251, поэтому символы вне неё (например «⇄») здесь не используются.
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+
+  <Package Name="ZhukBit"
+           Manufacturer="ZhukBit"
+           Version="$(var.ProductVersion)"
+           UpgradeCode="EF4A1AF6-E027-4ECF-AB83-C62281F6BD7C"
+           Language="1049"
+           Codepage="1251"
+           Scope="perMachine">
+
+    <SummaryInformation Description="ZhukBit — конвертер RUB, USD и BTC по курсу Coinbase" Manufacturer="ZhukBit" />
+
+    <!-- AllowSameVersionUpgrades: номер версии намеренно не меняется (1.0.0), поэтому новая сборка с тем же
+         номером тоже заменяет установленную, а не встаёт второй копией. Из-за этого WiX выдаёт ICE61 — он подавлен. -->
+    <MajorUpgrade AllowSameVersionUpgrades="yes"
+                  DowngradeErrorMessage="Уже установлена более новая версия ZhukBit. Сначала удалите её." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <!-- Иконка в «Приложения и возможности» -->
+    <Icon Id="AppIcon" SourceFile="$(var.PublishDir)\Assets\ZhukBit.ico" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon" />
+    <Property Id="ARPCOMMENTS" Value="Конвертер RUB, USD и BTC по курсу Coinbase с комиссией" />
+
+    <!-- Мастер установки: приветствие → выбор папки → установка (без страницы лицензии) -->
+    <UI>
+      <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
+      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="InstallDirDlg" Order="2" />
+      <Publish Dialog="InstallDirDlg" Control="Back" Event="NewDialog" Value="WelcomeDlg" Order="2" />
+    </UI>
+    <WixVariable Id="WixUIBannerBmp" Value="banner.bmp" />
+    <WixVariable Id="WixUIDialogBmp" Value="dialog.bmp" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="ZhukBit" />
+    </StandardDirectory>
+
+    <!-- Все файлы публикации (.NET и Windows App SDK внутри), кроме отладочных символов -->
+    <ComponentGroup Id="AppFiles" Directory="INSTALLFOLDER">
+      <Files Include="$(var.PublishDir)\**">
+        <Exclude Files="$(var.PublishDir)\**\*.pdb" />
+      </Files>
+    </ComponentGroup>
+
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Component Id="StartMenuShortcut">
+        <Shortcut Id="StartMenuShortcut"
+                  Name="ZhukBit"
+                  Description="Конвертер RUB, USD и BTC по курсу Coinbase"
+                  Target="[INSTALLFOLDER]ZhukBit.exe"
+                  WorkingDirectory="INSTALLFOLDER" />
+        <RegistryValue Root="HKCU" Key="Software\ZhukBit" Name="StartMenuShortcut" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </StandardDirectory>
+
+    <StandardDirectory Id="DesktopFolder">
+      <Component Id="DesktopShortcut">
+        <Shortcut Id="DesktopShortcut"
+                  Name="ZhukBit"
+                  Description="Конвертер RUB, USD и BTC по курсу Coinbase"
+                  Target="[INSTALLFOLDER]ZhukBit.exe"
+                  WorkingDirectory="INSTALLFOLDER" />
+        <RegistryValue Root="HKCU" Key="Software\ZhukBit" Name="DesktopShortcut" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </StandardDirectory>
+
+    <Feature Id="Main" Title="ZhukBit" Level="1">
+      <ComponentGroupRef Id="AppFiles" />
+      <ComponentRef Id="StartMenuShortcut" />
+      <ComponentRef Id="DesktopShortcut" />
+    </Feature>
+  </Package>
+</Wix>
