@@ -4,7 +4,10 @@ using BCalc.Core;
 
 namespace BCalc.Services;
 
-/// <summary>Настройки пользователя, сохраняются в %LOCALAPPDATA%\ZhukBit\settings.json.</summary>
+/// <summary>
+/// Настройки пользователя, сохраняются в %LOCALAPPDATA%\ZhukBit\settings.json,
+/// а в portable-версии — в settings.json рядом с программой (см. SettingsStore.IsPortable).
+/// </summary>
 public sealed class AppSettings
 {
     /// <summary>Комиссия в сотых долях процента (150 = 1.5 %). −1 — файл от старой версии, см. FeeTenths.</summary>
@@ -44,7 +47,17 @@ public static class SettingsStore
     private static readonly string LocalAppData =
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
 
-    private static readonly string FilePath = Path.Combine(LocalAppData, "ZhukBit", "settings.json");
+    /// <summary>
+    /// Portable-режим: рядом с ZhukBit.exe лежит файл-метка portable.txt (он есть только в portable-архиве,
+    /// установщик .msi его не ставит). Тогда настройки хранятся в папке программы, а не в профиле пользователя.
+    /// </summary>
+    public static bool IsPortable { get; } = File.Exists(Path.Combine(AppContext.BaseDirectory, PortableMarker));
+
+    public const string PortableMarker = "portable.txt";
+
+    private static readonly string FilePath = IsPortable
+        ? Path.Combine(AppContext.BaseDirectory, "settings.json")
+        : Path.Combine(LocalAppData, "ZhukBit", "settings.json");
 
     /// <summary>Файл от версий под старым названием BCalc — читаем один раз, если нового ещё нет.</summary>
     private static readonly string LegacyFilePath = Path.Combine(LocalAppData, "BCalc", "settings.json");
@@ -53,7 +66,8 @@ public static class SettingsStore
     {
         try
         {
-            var path = File.Exists(FilePath) ? FilePath : LegacyFilePath;
+            // Portable-версия не заглядывает в профиль пользователя — у неё свои настройки
+            var path = File.Exists(FilePath) || IsPortable ? FilePath : LegacyFilePath;
             if (File.Exists(path))
             {
                 var settings = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(path)) ?? new AppSettings();
