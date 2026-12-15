@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Русские тексты установщика. Ключи держать одинаковыми в ru-RU.wxl и en-US.wxl. Кодовая страница 1251 у обоих языков:
+     английский пакет — основа, русский встраивается в него трансформацией, а она не меняет кодовую страницу. -->
+<WixLocalization Culture="ru-RU" Codepage="1251" xmlns="http://wixtoolset.org/schemas/v4/wxl">
+  <String Id="ZbLanguage" Value="1049" />
+  <String Id="ZbSummaryDescription" Value="ZhukBit — конвертер RUB, USD и BTC по курсу Coinbase" />
+  <String Id="ZbArpComments" Value="Конвертер RUB, USD и BTC по курсу Coinbase с комиссией" />
+  <String Id="ZbDowngradeError" Value="Уже установлена более новая версия ZhukBit. Сначала удалите её." />
+  <String Id="ZbShortcutDescription" Value="Конвертер RUB, USD и BTC по курсу Coinbase" />
+  <String Id="ZbScopeTitle" Value="{\WixUI_Font_Title}Способ установки" />
+  <String Id="ZbScopeDescription" Value="Выберите, для кого установить ZhukBit." />
+  <String Id="ZbScopeMachine" Value="Для всех пользователей этого компьютера" />
+  <String Id="ZbScopeMachineDescription" Value="Папка C:\Program Files\ZhukBit. Нужны права администратора: Windows попросит подтверждение." />
+  <String Id="ZbScopeUser" Value="Только для меня" />
+  <String Id="ZbScopeUserDescription" Value="Папка %LOCALAPPDATA%\Programs\ZhukBit. Права администратора не нужны, программа будет доступна только вам." />
+  <String Id="ZbShortcutsTitle" Value="{\WixUI_Font_Title}Ярлыки" />
+  <String Id="ZbShortcutsDescription" Value="Где создать ярлыки ZhukBit." />
+  <String Id="ZbShortcutStartMenu" Value="В меню «Пуск»" />
+  <String Id="ZbShortcutDesktop" Value="На рабочем столе" />
+</WixLocalization>

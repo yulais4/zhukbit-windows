@@ -1,11 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   MSI-пакет ZhukBit.
-  * Установка для всех пользователей в "C:\Program Files\ZhukBit" (папку можно сменить в мастере).
-  * Ярлыки в меню «Пуск» и на рабочем столе, иконка в «Приложения и возможности».
+  * Мастер: приветствие -> для кого ставить -> папка -> ярлыки -> установка.
+  * Для всех пользователей (ALLUSERS=1): "C:\Program Files\ZhukBit", нужны права администратора.
+    Только для себя (ALLUSERS пустой): "%LOCALAPPDATA%\Programs\ZhukBit", права администратора не нужны.
+    Пакет двойного назначения (Scope="perUserOrMachine"), поэтому сам по себе повышения прав не требует.
+    Встроенный WixUI_Advanced не подходит: он прячет выбор от пользователя без прав администратора
+    и для x64 предлагает "Program Files (x86)".
+  * Ярлыки: в меню «Пуск» (по умолчанию да) и на рабочем столе (по умолчанию нет) — галочки в мастере,
+    свойства ZB_STARTMENU / ZB_DESKTOP (их можно задать и в командной строке msiexec).
   * MajorUpgrade: новая сборка ставится поверх старой (в том числе с тем же номером версии), старая удаляется автоматически.
   * UpgradeCode менять нельзя — по нему Windows понимает, что это то же приложение.
-  Тексты в MSI хранятся в кодировке 1251, поэтому символы вне неё (например «⇄») здесь не используются.
+  * Два языка: тексты — в en-US.wxl и ru-RU.wxl. build-msi.ps1 собирает обе культуры, английский пакет берёт за основу
+    и встраивает в него русскую трансформацию (поток "1049"); Windows Installer сам применяет её, если язык
+    интерфейса Windows — русский. Поэтому ProductCode у обеих культур один и задаётся снаружи ($(var.ProductCode)).
+  Тексты в MSI хранятся в кодировке 1251 (у обоих языков), поэтому символы вне неё (например «⇄») не используются.
 -->
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
      xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
@@ -14,28 +23,98 @@
            Manufacturer="ZhukBit"
            Version="$(var.ProductVersion)"
            UpgradeCode="EF4A1AF6-E027-4ECF-AB83-C62281F6BD7C"
-           Language="1049"
+           ProductCode="$(var.ProductCode)"
+           Language="!(loc.ZbLanguage)"
            Codepage="1251"
-           Scope="perMachine">
+           Scope="perUserOrMachine">
 
-    <SummaryInformation Description="ZhukBit — конвертер RUB, USD и BTC по курсу Coinbase" Manufacturer="ZhukBit" />
+    <SummaryInformation Description="!(loc.ZbSummaryDescription)" Manufacturer="ZhukBit" />
 
     <!-- AllowSameVersionUpgrades: номер версии повышается только по просьбе, поэтому новая сборка с тем же
          номером тоже заменяет установленную, а не встаёт второй копией. Из-за этого WiX выдаёт ICE61 — он подавлен. -->
     <MajorUpgrade AllowSameVersionUpgrades="yes"
-                  DowngradeErrorMessage="Уже установлена более новая версия ZhukBit. Сначала удалите её." />
+                  DowngradeErrorMessage="!(loc.ZbDowngradeError)" />
     <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
 
     <!-- Иконка в «Приложения и возможности» -->
     <Icon Id="AppIcon" SourceFile="$(var.PublishDir)\Assets\ZhukBit.ico" />
     <Property Id="ARPPRODUCTICON" Value="AppIcon" />
-    <Property Id="ARPCOMMENTS" Value="Конвертер RUB, USD и BTC по курсу Coinbase с комиссией" />
+    <Property Id="ARPCOMMENTS" Value="!(loc.ZbArpComments)" />
 
-    <!-- Мастер установки: приветствие → выбор папки → установка (без страницы лицензии) -->
+    <!-- Выбор в мастере: для кого ставить и какие ярлыки создавать.
+         Secure — чтобы значения дошли до установки с повышенными правами. -->
+    <Property Id="ZB_SCOPE" Value="machine" />
+    <Property Id="ZB_STARTMENU" Value="1" Secure="yes" />
+    <Property Id="ZB_DESKTOP" Secure="yes" />
+
+    <!-- Мастер на основе WixUI_InstallDir без страницы лицензии; свои окна — ZbScopeDlg и ZbShortcutsDlg.
+         Публикации с большим Order перекрывают переходы WixUI_InstallDir. -->
     <UI>
       <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
-      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="InstallDirDlg" Order="2" />
-      <Publish Dialog="InstallDirDlg" Control="Back" Event="NewDialog" Value="WelcomeDlg" Order="2" />
+
+      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="ZbScopeDlg" Condition="NOT Installed" Order="3" />
+      <Publish Dialog="InstallDirDlg" Control="Back" Event="NewDialog" Value="ZbScopeDlg" Order="3" />
+      <Publish Dialog="InstallDirDlg" Control="Next" Event="NewDialog" Value="ZbShortcutsDlg"
+               Condition="WIXUI_DONTVALIDATEPATH OR WIXUI_INSTALLDIR_VALID=&quot;1&quot;" Order="5" />
+      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="ZbShortcutsDlg" Condition="NOT Installed" Order="3" />
+
+      <Dialog Id="ZbScopeDlg" Width="370" Height="270" Title="!(loc.InstallDirDlg_Title)">
+        <Control Id="BannerBitmap" Type="Bitmap" X="0" Y="0" Width="370" Height="44" TabSkip="no" Text="WixUI_Bmp_Banner" />
+        <Control Id="Title" Type="Text" X="15" Y="6" Width="290" Height="15" Transparent="yes" NoPrefix="yes"
+                 Text="!(loc.ZbScopeTitle)" />
+        <Control Id="Description" Type="Text" X="25" Y="23" Width="280" Height="15" Transparent="yes" NoPrefix="yes"
+                 Text="!(loc.ZbScopeDescription)" />
+        <Control Id="BannerLine" Type="Line" X="0" Y="44" Width="370" Height="0" />
+        <Control Id="Scope" Type="RadioButtonGroup" X="20" Y="55" Width="330" Height="120" Property="ZB_SCOPE">
+          <RadioButtonGroup Property="ZB_SCOPE">
+            <RadioButton Value="machine" X="0" Y="0" Width="300" Height="16" Text="!(loc.ZbScopeMachine)" />
+            <RadioButton Value="user" X="0" Y="60" Width="300" Height="16" Text="!(loc.ZbScopeUser)" />
+          </RadioButtonGroup>
+        </Control>
+        <Control Id="MachineDescription" Type="Text" X="33" Y="72" Width="310" Height="36" NoPrefix="yes"
+                 Text="!(loc.ZbScopeMachineDescription)" />
+        <Control Id="UserDescription" Type="Text" X="33" Y="132" Width="310" Height="36" NoPrefix="yes"
+                 Text="!(loc.ZbScopeUserDescription)" />
+        <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="370" Height="0" />
+        <Control Id="Back" Type="PushButton" X="180" Y="243" Width="56" Height="17" Text="!(loc.WixUIBack)">
+          <Publish Event="NewDialog" Value="WelcomeDlg" />
+        </Control>
+        <Control Id="Next" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes" Text="!(loc.WixUINext)">
+          <!-- Папки задаются явно: ProgramFiles64Folder уже вычислен до этого окна в контексте по умолчанию -->
+          <Publish Property="ALLUSERS" Value="1" Condition="ZB_SCOPE = &quot;machine&quot;" Order="1" />
+          <Publish Property="ALLUSERS" Value="{}" Condition="ZB_SCOPE = &quot;user&quot;" Order="2" />
+          <Publish Property="MSIINSTALLPERUSER" Value="{}" Order="3" />
+          <Publish Property="INSTALLFOLDER" Value="[%ProgramW6432]\ZhukBit\" Condition="ZB_SCOPE = &quot;machine&quot;" Order="4" />
+          <Publish Property="INSTALLFOLDER" Value="[LocalAppDataFolder]Programs\ZhukBit\" Condition="ZB_SCOPE = &quot;user&quot;" Order="5" />
+          <Publish Event="NewDialog" Value="InstallDirDlg" Order="6" />
+        </Control>
+        <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Cancel="yes" Text="!(loc.WixUICancel)">
+          <Publish Event="SpawnDialog" Value="CancelDlg" />
+        </Control>
+      </Dialog>
+
+      <Dialog Id="ZbShortcutsDlg" Width="370" Height="270" Title="!(loc.InstallDirDlg_Title)">
+        <Control Id="BannerBitmap" Type="Bitmap" X="0" Y="0" Width="370" Height="44" TabSkip="no" Text="WixUI_Bmp_Banner" />
+        <Control Id="Title" Type="Text" X="15" Y="6" Width="290" Height="15" Transparent="yes" NoPrefix="yes"
+                 Text="!(loc.ZbShortcutsTitle)" />
+        <Control Id="Description" Type="Text" X="25" Y="23" Width="280" Height="15" Transparent="yes" NoPrefix="yes"
+                 Text="!(loc.ZbShortcutsDescription)" />
+        <Control Id="BannerLine" Type="Line" X="0" Y="44" Width="370" Height="0" />
+        <Control Id="StartMenu" Type="CheckBox" X="20" Y="60" Width="330" Height="17" Property="ZB_STARTMENU" CheckBoxValue="1"
+                 Text="!(loc.ZbShortcutStartMenu)" />
+        <Control Id="Desktop" Type="CheckBox" X="20" Y="85" Width="330" Height="17" Property="ZB_DESKTOP" CheckBoxValue="1"
+                 Text="!(loc.ZbShortcutDesktop)" />
+        <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="370" Height="0" />
+        <Control Id="Back" Type="PushButton" X="180" Y="243" Width="56" Height="17" Text="!(loc.WixUIBack)">
+          <Publish Event="NewDialog" Value="InstallDirDlg" />
+        </Control>
+        <Control Id="Next" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes" Text="!(loc.WixUINext)">
+          <Publish Event="NewDialog" Value="VerifyReadyDlg" />
+        </Control>
+        <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Cancel="yes" Text="!(loc.WixUICancel)">
+          <Publish Event="SpawnDialog" Value="CancelDlg" />
+        </Control>
+      </Dialog>
     </UI>
     <WixVariable Id="WixUIBannerBmp" Value="banner.bmp" />
     <WixVariable Id="WixUIDialogBmp" Value="dialog.bmp" />
@@ -52,10 +131,10 @@
     </ComponentGroup>
 
     <StandardDirectory Id="ProgramMenuFolder">
-      <Component Id="StartMenuShortcut">
+      <Component Id="StartMenuShortcut" Condition="ZB_STARTMENU">
         <Shortcut Id="StartMenuShortcut"
                   Name="ZhukBit"
-                  Description="Конвертер RUB, USD и BTC по курсу Coinbase"
+                  Description="!(loc.ZbShortcutDescription)"
                   Target="[INSTALLFOLDER]ZhukBit.exe"
                   WorkingDirectory="INSTALLFOLDER" />
         <RegistryValue Root="HKCU" Key="Software\ZhukBit" Name="StartMenuShortcut" Type="integer" Value="1" KeyPath="yes" />
@@ -63,10 +142,10 @@
     </StandardDirectory>
 
     <StandardDirectory Id="DesktopFolder">
-      <Component Id="DesktopShortcut">
+      <Component Id="DesktopShortcut" Condition="ZB_DESKTOP">
         <Shortcut Id="DesktopShortcut"
                   Name="ZhukBit"
-                  Description="Конвертер RUB, USD и BTC по курсу Coinbase"
+                  Description="!(loc.ZbShortcutDescription)"
                   Target="[INSTALLFOLDER]ZhukBit.exe"
                   WorkingDirectory="INSTALLFOLDER" />
         <RegistryValue Root="HKCU" Key="Software\ZhukBit" Name="DesktopShortcut" Type="integer" Value="1" KeyPath="yes" />
