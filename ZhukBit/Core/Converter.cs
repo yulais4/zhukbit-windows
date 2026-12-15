@@ -149,6 +149,21 @@ public static class Converter
     public static readonly int[] FeeSteps = [1, 5, 10, 25, 50, 100];
     public const int DefaultFeeStep = 10; // 0.1 %
 
+    /// <summary>
+    /// Верхняя граница ползунка комиссии вводится в настройках вручную — целым числом процентов от 1 до 100;
+    /// хранится, как и комиссия, в сотых долях (1000 = 10 %). Нижняя граница — всегда 0.
+    /// Все шаги из FeeSteps делят 1 % без остатка, поэтому граница всегда кратна шагу.
+    /// </summary>
+    public const int SliderMaxMin = 100; // 1 %
+    public const int DefaultSliderMax = 1_000; // 10 %
+
+    /// <summary>Граница ползунка: округление до целого процента (половина вверх) и пределы 1…100 %.</summary>
+    public static int ClampSliderMax(int hundredths) => Math.Clamp((hundredths + 50) / 100 * 100, SliderMaxMin, FeeMaxHundredths);
+
+    /// <summary>Граница ползунка текстом, в целых процентах: 1000 → «10».</summary>
+    public static string LimitText(int hundredths) =>
+        (hundredths / 100).ToString(System.Globalization.CultureInfo.InvariantCulture);
+
     /// <summary>Сотые доли процента → проценты (150 → 1.50).</summary>
     public static decimal HundredthsToPercent(int hundredths) => hundredths / 100m;
 

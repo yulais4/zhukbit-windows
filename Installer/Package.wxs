@@ -20,7 +20,7 @@
 
     <SummaryInformation Description="ZhukBit — конвертер RUB, USD и BTC по курсу Coinbase" Manufacturer="ZhukBit" />
 
-    <!-- AllowSameVersionUpgrades: номер версии намеренно не меняется (1.0.0), поэтому новая сборка с тем же
+    <!-- AllowSameVersionUpgrades: номер версии повышается только по просьбе, поэтому новая сборка с тем же
          номером тоже заменяет установленную, а не встаёт второй копией. Из-за этого WiX выдаёт ICE61 — он подавлен. -->
     <MajorUpgrade AllowSameVersionUpgrades="yes"
                   DowngradeErrorMessage="Уже установлена более новая версия ZhukBit. Сначала удалите её." />

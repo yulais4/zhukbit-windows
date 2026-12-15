@@ -187,7 +187,7 @@
                                                ValidationMode="InvalidInputOverwritten"
                                                ValueChanged="FeeBox_ValueChanged" />
                                     <Slider x:Name="FeeSlider" Grid.Column="1"
-                                            Minimum="0" Maximum="10" TickFrequency="1"
+                                            Minimum="0"
                                             TickPlacement="Outside" VerticalAlignment="Bottom"
                                             ValueChanged="FeeSlider_ValueChanged" />
                                 </Grid>
@@ -358,6 +358,29 @@
                         <ComboBox x:Name="FeeStepBox" Grid.Column="2" MinWidth="180" VerticalAlignment="Center"
                                   SelectionChanged="FeeStepBox_SelectionChanged"
                                   AutomationProperties.Name="{x:Bind S.FeeStep}" />
+                    </Grid>
+                </Border>
+
+                <Border Style="{StaticResource CardStyle}">
+                    <Grid ColumnSpacing="16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <FontIcon Glyph="&#xE9E9;" FontSize="20" VerticalAlignment="Center" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock Text="{x:Bind S.SliderMax}" Style="{StaticResource BodyTextBlockStyle}" />
+                            <TextBlock Text="{x:Bind S.SliderMaxHint}" Style="{StaticResource CaptionTextBlockStyle}"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <NumberBox x:Name="SliderMaxBox" Grid.Column="2" Width="180" VerticalAlignment="Center"
+                                   Minimum="1" Maximum="100" SmallChange="1" LargeChange="10"
+                                   SpinButtonPlacementMode="Inline"
+                                   ValidationMode="InvalidInputOverwritten"
+                                   PlaceholderText="%"
+                                   ValueChanged="SliderMaxBox_ValueChanged"
+                                   AutomationProperties.Name="{x:Bind S.SliderMax}" />
                     </Grid>
                 </Border>
 

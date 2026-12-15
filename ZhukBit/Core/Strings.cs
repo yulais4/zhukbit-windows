@@ -40,7 +40,8 @@ public sealed class Strings
     public string CollapseFee { get; init; } = "";
     public string ExpandFee { get; init; } = "";
     public string FeePercent { get; init; } = "";
-    public Func<string, string> FeeSlider { get; init; } = _ => "";
+    /// <summary>Подпись над ползунком: (верхняя граница, шаг).</summary>
+    public Func<string, string, string> FeeSlider { get; init; } = (_, _) => "";
     public string FeeModeHeader { get; init; } = "";
     public string FeeAdd { get; init; } = "";
     public string FeeSubtract { get; init; } = "";
@@ -78,6 +79,9 @@ public sealed class Strings
     public string RefreshIntervalHint { get; init; } = "";
     public string FeeStep { get; init; } = "";
     public string FeeStepHint { get; init; } = "";
+    public string SliderMax { get; init; } = "";
+    public string SliderMaxHint { get; init; } = "";
+    public string SliderMaxRange { get; init; } = "";
 
     public static Strings For(AppLanguage language) => language == AppLanguage.Ru ? Ru : En;
 
@@ -105,7 +109,7 @@ public sealed class Strings
         CollapseFee = "Свернуть комиссию",
         ExpandFee = "Развернуть комиссию",
         FeePercent = "Процент, %",
-        FeeSlider = s => $"0–10 %, шаг {s} %",
+        FeeSlider = (max, step) => $"0–{max} %, шаг {step} %",
         FeeModeHeader = "Комиссию",
         FeeAdd = "Прибавить",
         FeeSubtract = "Вычесть",
@@ -138,6 +142,9 @@ public sealed class Strings
         RefreshIntervalHint = "Как часто запрашивать курс",
         FeeStep = "Шаг комиссии",
         FeeStepHint = "Шаг кнопок ± и ползунка. Вручную можно ввести с точностью до 0.01 %",
+        SliderMax = "Диапазон ползунка",
+        SliderMaxHint = "Ползунок комиссии идёт от 0 до этого значения. Комиссию больше можно ввести вручную",
+        SliderMaxRange = "Целое число от 1 до 100 %",
     };
 
     public static readonly Strings En = new()
@@ -164,7 +171,7 @@ public sealed class Strings
         CollapseFee = "Collapse fee",
         ExpandFee = "Expand fee",
         FeePercent = "Percent, %",
-        FeeSlider = s => $"0–10 %, step {s} %",
+        FeeSlider = (max, step) => $"0–{max} %, step {step} %",
         FeeModeHeader = "Fee is",
         FeeAdd = "Added",
         FeeSubtract = "Subtracted",
@@ -197,5 +204,8 @@ public sealed class Strings
         RefreshIntervalHint = "How often rates are requested",
         FeeStep = "Fee step",
         FeeStepHint = "Step of the ± buttons and the slider. You can type any value down to 0.01 %",
+        SliderMax = "Slider range",
+        SliderMaxHint = "The fee slider goes from 0 to this value. Larger fees can be typed in",
+        SliderMaxRange = "Whole number from 1 to 100 %",
     };
 }

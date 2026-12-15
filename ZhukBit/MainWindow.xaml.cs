@@ -36,6 +36,7 @@ public sealed partial class MainWindow : Window
         _settings = SettingsStore.Load();
         _settings.FeeHundredths = Math.Clamp(_settings.FeeHundredths, 0, Converter.FeeMaxHundredths);
         if (!Converter.FeeSteps.Contains(_settings.FeeStep)) _settings.FeeStep = Converter.DefaultFeeStep;
+        _settings.SliderMax = Converter.ClampSliderMax(_settings.SliderMax);
         if (!AppSettings.RefreshIntervals.Contains(_settings.RefreshSeconds)) _settings.RefreshSeconds = AppSettings.DefaultRefreshSeconds;
         if (!Enum.IsDefined(_settings.Direction)) _settings.Direction = Direction.RubToBtc;
         // По умолчанию русский — язык, на котором приложение было изначально; английский — по выбору в настройках
@@ -59,6 +60,7 @@ public sealed partial class MainWindow : Window
 
         // NumberBox показывает значение с шагом 0.1 % и точкой, принимает и точку, и запятую
         FeeBox.NumberFormatter = new FeeNumberFormatter();
+        SliderMaxBox.NumberFormatter = new FeeNumberFormatter { WholeNumbers = true };
 
         FeeModeButtons.SelectedIndex = _settings.FeeMode == FeeMode.Add ? 0 : 1;
         // Содержимое блока комиссии обрезается по высоте контейнера — так оно «уезжает» под заголовок
@@ -275,19 +277,35 @@ public sealed partial class MainWindow : Window
     private void FeeSlider_ValueChanged(object sender, RangeBaseValueChangedEventArgs e)
     {
         if (!_ready || _syncing) return;
-        // Ползунок всегда кратен шагу
+        // Ползунок кратен шагу; граница — целые проценты, тоже кратна любому шагу, Math.Min — на всякий случай
         var step = _settings.FeeStep;
         var hundredths = Converter.PercentToHundredths((decimal)e.NewValue);
-        SetFee((int)Math.Round(hundredths / (double)step, MidpointRounding.AwayFromZero) * step);
+        var snapped = (int)Math.Round(hundredths / (double)step, MidpointRounding.AwayFromZero) * step;
+        SetFee(Math.Min(snapped, _settings.SliderMax));
     }
 
-    /// <summary>Шаг из настроек: стрелки NumberBox, ползунок и подпись над ним.</summary>
+    /// <summary>Шаг и диапазон из настроек: стрелки NumberBox, ползунок (от 0 до границы) и подпись над ним.</summary>
     private void ApplyFeeStep()
     {
         var step = (double)Converter.HundredthsToPercent(_settings.FeeStep);
+        var max = (double)Converter.HundredthsToPercent(_settings.SliderMax);
         FeeBox.SmallChange = step;
-        FeeSlider.StepFrequency = step;
-        FeeSlider.Header = S.FeeSlider(MoneyFormat.Percent(Converter.HundredthsToPercent(_settings.FeeStep)));
+        // Смена Maximum сдвигает Value и вызывает ValueChanged — комиссию это менять не должно.
+        // Комиссия больше границы не обрезается: ползунок просто стоит в крайнем положении.
+        var wasSyncing = _syncing;
+        _syncing = true;
+        try
+        {
+            FeeSlider.Maximum = max;
+            FeeSlider.TickFrequency = max / 10;
+            FeeSlider.StepFrequency = step;
+            FeeSlider.Value = Math.Min((double)Converter.HundredthsToPercent(_settings.FeeHundredths), max);
+        }
+        finally
+        {
+            _syncing = wasSyncing;
+        }
+        FeeSlider.Header = S.FeeSlider(Converter.LimitText(_settings.SliderMax), MoneyFormat.Percent(Converter.HundredthsToPercent(_settings.FeeStep)));
     }
 
     private void FeeModeButtons_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -548,6 +566,8 @@ public sealed partial class MainWindow : Window
             RefreshBox.SelectedIndex = Array.IndexOf(AppSettings.RefreshIntervals, _settings.RefreshSeconds);
             FeeStepBox.ItemsSource = Converter.FeeSteps.Select(s => MoneyFormat.Percent(Converter.HundredthsToPercent(s)) + " %").ToList();
             FeeStepBox.SelectedIndex = Array.IndexOf(Converter.FeeSteps, _settings.FeeStep);
+            SliderMaxBox.Value = (double)Converter.HundredthsToPercent(_settings.SliderMax);
+            SliderMaxBox.Description = S.SliderMaxRange;
         }
         finally
         {
@@ -577,6 +597,32 @@ public sealed partial class MainWindow : Window
     {
         if (!_ready || _syncing || FeeStepBox.SelectedIndex < 0) return;
         _settings.FeeStep = Converter.FeeSteps[FeeStepBox.SelectedIndex];
+        ApplyFeeStep();
+        SettingsStore.Save(_settings);
+    }
+
+    /// <summary>
+    /// Граница ползунка вводится вручную — целые проценты 1…100; дробное число округляется.
+    /// NumberBox применяет значение по Enter или при уходе из поля.
+    /// </summary>
+    private void SliderMaxBox_ValueChanged(NumberBox sender, NumberBoxValueChangedEventArgs args)
+    {
+        if (!_ready || _syncing) return;
+        // Пустое поле — вернуть прежнее значение
+        var max = double.IsNaN(args.NewValue)
+            ? _settings.SliderMax
+            : Converter.ClampSliderMax(Converter.PercentToHundredths((decimal)args.NewValue));
+        _syncing = true;
+        try
+        {
+            SliderMaxBox.Value = (double)Converter.HundredthsToPercent(max);
+        }
+        finally
+        {
+            _syncing = false;
+        }
+        if (max == _settings.SliderMax) return;
+        _settings.SliderMax = max;
         ApplyFeeStep();
         SettingsStore.Save(_settings);
     }

@@ -17,6 +17,9 @@ public sealed class AppSettings
     /// <summary>Шаг кнопок ± и ползунка, в сотых долях процента (Converter.FeeSteps).</summary>
     public int FeeStep { get; set; } = Converter.DefaultFeeStep;
 
+    /// <summary>Верхняя граница ползунка комиссии, в сотых долях процента (вводится вручную, целые 1…100 %); нижняя — 0.</summary>
+    public int SliderMax { get; set; } = Converter.DefaultSliderMax;
+
     /// <summary>Интервал автообновления в секундах; 0 — только вручную (RefreshIntervals).</summary>
     public int RefreshSeconds { get; set; } = DefaultRefreshSeconds;
 
