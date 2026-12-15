@@ -181,7 +181,7 @@
                                         <ColumnDefinition Width="170" />
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
-                                    <NumberBox x:Name="FeeBox" Header="{x:Bind S.FeePercent}" Minimum="0" Maximum="100"
+                                    <NumberBox x:Name="FeeBox" Header="{x:Bind S.FeePercent}" Minimum="0" Maximum="10000000"
                                                LargeChange="1" Value="0"
                                                SpinButtonPlacementMode="Inline"
                                                ValidationMode="InvalidInputOverwritten"
@@ -252,10 +252,16 @@
                                     </Grid.ColumnDefinitions>
                                     <TextBlock x:Name="WithFeeLabel" Style="{StaticResource BodyStrongTextBlockStyle}"
                                                VerticalAlignment="Center" />
-                                    <TextBlock x:Name="WithFeeText" Grid.Column="1" VerticalAlignment="Center"
-                                               Style="{StaticResource SubtitleTextBlockStyle}"
-                                               Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
-                                               IsTextSelectionEnabled="True" />
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock x:Name="WithFeeText" HorizontalAlignment="Right"
+                                                   Style="{StaticResource SubtitleTextBlockStyle}"
+                                                   Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                                                   IsTextSelectionEnabled="True" />
+                                        <!-- Итог и в исходной валюте: BTC → ещё и в ₽, ₽ → ещё и в BTC (только при комиссии) -->
+                                        <TextBlock x:Name="WithFeeSourceText" HorizontalAlignment="Right" FontSize="12"
+                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                   IsTextSelectionEnabled="True" />
+                                    </StackPanel>
                                     <Button x:Name="CopyWithFee" Grid.Column="2" Style="{StaticResource CopyButtonStyle}"
                                             Click="CopyButton_Click">
                                         <FontIcon Glyph="&#xE8C8;" FontSize="16" />
@@ -375,7 +381,7 @@
                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
                         </StackPanel>
                         <NumberBox x:Name="SliderMaxBox" Grid.Column="2" Width="180" VerticalAlignment="Center"
-                                   Minimum="1" Maximum="100" SmallChange="1" LargeChange="10"
+                                   Minimum="1" Maximum="10000000" SmallChange="1" LargeChange="10"
                                    SpinButtonPlacementMode="Inline"
                                    ValidationMode="InvalidInputOverwritten"
                                    PlaceholderText="%"

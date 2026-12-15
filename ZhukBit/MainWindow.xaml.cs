@@ -451,6 +451,7 @@ public sealed partial class MainWindow : Window
         FeeText.Text = MoneyFormat.Format(c.Fee, to);
         FeeSourceText.Text = "≈ " + MoneyFormat.Format(c.FeeInSource, from);
         WithFeeText.Text = MoneyFormat.Format(c.WithFee, to);
+        WithFeeSourceText.Text = "≈ " + MoneyFormat.Format(c.WithFeeInSource, from);
 
         SetCopyValue(CopyWithoutFee, MoneyFormat.Plain(c.WithoutFee, to));
         SetCopyValue(CopyFee, MoneyFormat.Plain(c.Fee, to));
@@ -462,6 +463,7 @@ public sealed partial class MainWindow : Window
             el.Visibility = feeRows;
         ResultGrid.RowSpacing = c.HasFee ? 10 : 0; // у пустых строк Grid иначе остаются отступы
         WithFeeLabel.Text = c.HasFee ? S.WithFee : S.Total;
+        WithFeeSourceText.Visibility = feeRows; // при комиссии 0 % это просто введённая сумма
 
         ResultHint.Visibility = Visibility.Collapsed;
         ResultGrid.Visibility = Visibility.Visible;
@@ -602,7 +604,7 @@ public sealed partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Граница ползунка вводится вручную — целые проценты 1…100; дробное число округляется.
+    /// Граница ползунка вводится вручную — целые проценты от 1, без верхнего предела; дробное число округляется.
     /// NumberBox применяет значение по Enter или при уходе из поля.
     /// </summary>
     private void SliderMaxBox_ValueChanged(NumberBox sender, NumberBoxValueChangedEventArgs args)

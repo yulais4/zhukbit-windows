@@ -144,7 +144,7 @@ public sealed class Strings
         FeeStepHint = "Шаг кнопок ± и ползунка. Вручную можно ввести с точностью до 0.01 %",
         SliderMax = "Диапазон ползунка",
         SliderMaxHint = "Ползунок комиссии идёт от 0 до этого значения. Комиссию больше можно ввести вручную",
-        SliderMaxRange = "Целое число от 1 до 100 %",
+        SliderMaxRange = "Целое число, от 1 %",
     };
 
     public static readonly Strings En = new()
@@ -206,6 +206,6 @@ public sealed class Strings
         FeeStepHint = "Step of the ± buttons and the slider. You can type any value down to 0.01 %",
         SliderMax = "Slider range",
         SliderMaxHint = "The fee slider goes from 0 to this value. Larger fees can be typed in",
-        SliderMaxRange = "Whole number from 1 to 100 %",
+        SliderMaxRange = "Whole number, from 1 %",
     };
 }

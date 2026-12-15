@@ -127,7 +127,8 @@ public sealed record Conversion(
     decimal WithoutFee,
     decimal Fee,
     decimal WithFee,
-    decimal FeeInSource)
+    decimal FeeInSource,
+    decimal WithFeeInSource)
 {
     /// <summary>Комиссия 0 % — в результате показывается только итог, без строк о комиссии.</summary>
     public bool HasFee => FeePercent != 0;
@@ -143,21 +144,22 @@ public static class Converter
     /// Комиссия хранится целым числом в сотых долях процента: 150 = 1.5 %. Это точность ввода (0.01 %);
     /// шаг кнопок ± и ползунка выбирается в настройках (FeeSteps).
     /// </summary>
-    public const int FeeMaxHundredths = 10_000; // 100.00 %
+    /// <remarks>Верхнего предела для пользователя нет; это только защита от переполнения int.</remarks>
+    public const int FeeMaxHundredths = 1_000_000_000; // 10 000 000 %
 
     /// <summary>Шаги комиссии для настроек, в сотых долях процента: 0.01, 0.05, 0.1, 0.25, 0.5 и 1 %.</summary>
     public static readonly int[] FeeSteps = [1, 5, 10, 25, 50, 100];
     public const int DefaultFeeStep = 10; // 0.1 %
 
     /// <summary>
-    /// Верхняя граница ползунка комиссии вводится в настройках вручную — целым числом процентов от 1 до 100;
+    /// Верхняя граница ползунка комиссии вводится в настройках вручную — целым числом процентов от 1, без верхнего предела;
     /// хранится, как и комиссия, в сотых долях (1000 = 10 %). Нижняя граница — всегда 0.
     /// Все шаги из FeeSteps делят 1 % без остатка, поэтому граница всегда кратна шагу.
     /// </summary>
     public const int SliderMaxMin = 100; // 1 %
     public const int DefaultSliderMax = 1_000; // 10 %
 
-    /// <summary>Граница ползунка: округление до целого процента (половина вверх) и пределы 1…100 %.</summary>
+    /// <summary>Граница ползунка: округление до целого процента (половина вверх), не меньше 1 %.</summary>
     public static int ClampSliderMax(int hundredths) => Math.Clamp((hundredths + 50) / 100 * 100, SliderMaxMin, FeeMaxHundredths);
 
     /// <summary>Граница ползунка текстом, в целых процентах: 1000 → «10».</summary>
@@ -227,8 +229,11 @@ public static class Converter
         var fee = Round(raw * percent / 100m, scale);
         var withFee = feeMode == FeeMode.Add ? withoutFee + fee : withoutFee - fee;
         var feeInSource = Round(amount * percent / 100m, direction.From().Scale);
+        // Итог в исходной валюте: введённая сумма ± комиссия в исходной валюте (≈ WithFee по курсу).
+        // При вычитании комиссии больше 100 % итог отрицательный.
+        var withFeeInSource = Round(feeMode == FeeMode.Add ? amount + feeInSource : amount - feeInSource, direction.From().Scale);
 
-        return new Conversion(direction, amount, percent, feeMode, withoutFee, fee, withFee, feeInSource);
+        return new Conversion(direction, amount, percent, feeMode, withoutFee, fee, withFee, feeInSource, withFeeInSource);
     }
 
     private static decimal Round(decimal v, int scale) => Math.Round(v, scale, MidpointRounding.AwayFromZero);
