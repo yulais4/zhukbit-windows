@@ -1,20 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Русские тексты установщика. Ключи держать одинаковыми в ru-RU.wxl и en-US.wxl. Кодовая страница 1251 у обоих языков:
-     английский пакет — основа, русский встраивается в него трансформацией, а она не меняет кодовую страницу. -->
+<!-- Русские тексты установщика. Ключи держать одинаковыми в ru-RU.wxl и en-US.wxl. Кодовая страница 1251 у обоих языков.
+     Из русского пакета build-msi.ps1 берёт только тексты мастера (см. en-US.wxl). -->
 <WixLocalization Culture="ru-RU" Codepage="1251" xmlns="http://wixtoolset.org/schemas/v4/wxl">
   <String Id="ZbLanguage" Value="1049" />
   <String Id="ZbSummaryDescription" Value="ZhukBit — конвертер RUB, USD и BTC по курсу Coinbase" />
   <String Id="ZbArpComments" Value="Конвертер RUB, USD и BTC по курсу Coinbase с комиссией" />
-  <String Id="ZbDowngradeError" Value="Уже установлена более новая версия ZhukBit. Сначала удалите её." />
-  <String Id="ZbShortcutDescription" Value="Конвертер RUB, USD и BTC по курсу Coinbase" />
+  <String Id="ZbDowngradeError" Value="A newer version of ZhukBit is already installed. Uninstall it first.&#13;&#10;&#13;&#10;Уже установлена более новая версия ZhukBit. Сначала удалите её." />
   <String Id="ZbScopeTitle" Value="{\WixUI_Font_Title}Способ установки" />
   <String Id="ZbScopeDescription" Value="Выберите, для кого установить ZhukBit." />
   <String Id="ZbScopeMachine" Value="Для всех пользователей этого компьютера" />
   <String Id="ZbScopeMachineDescription" Value="Папка C:\Program Files\ZhukBit. Нужны права администратора: Windows попросит подтверждение." />
   <String Id="ZbScopeUser" Value="Только для меня" />
   <String Id="ZbScopeUserDescription" Value="Папка %LOCALAPPDATA%\Programs\ZhukBit. Права администратора не нужны, программа будет доступна только вам." />
-  <String Id="ZbShortcutsTitle" Value="{\WixUI_Font_Title}Ярлыки" />
-  <String Id="ZbShortcutsDescription" Value="Где создать ярлыки ZhukBit." />
+  <String Id="ZbOptionsTitle" Value="{\WixUI_Font_Title}Ярлыки и язык" />
+  <String Id="ZbOptionsDescription" Value="Где создать ярлыки и на каком языке будет ZhukBit." />
+  <String Id="ZbShortcutsLabel" Value="Ярлыки:" />
   <String Id="ZbShortcutStartMenu" Value="В меню «Пуск»" />
   <String Id="ZbShortcutDesktop" Value="На рабочем столе" />
+  <String Id="ZbAppLanguageLabel" Value="Язык интерфейса ZhukBit (потом его можно сменить в настройках программы):" />
+  <String Id="ZbAppLanguageSystem" Value="Как в системе" />
 </WixLocalization>

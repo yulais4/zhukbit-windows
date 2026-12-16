@@ -9,14 +9,12 @@
     <PublishDir Condition="'$(PublishDir)' == ''">..\publish\win-x64</PublishDir>
     <OutputName>ZhukBit-$(ProductVersion)-x64</OutputName>
     <InstallerPlatform>x64</InstallerPlatform>
-    <!-- Две культуры → bin\Release\en-US\ и bin\Release\ru-RU\; build-msi.ps1 сводит их в один .msi -->
+    <!-- Две культуры → bin\Release\en-US\ и bin\Release\ru-RU\; build-msi.ps1 берёт английский пакет
+         и добавляет в него русские тексты мастера из второго -->
     <Cultures>en-US;ru-RU</Cultures>
-    <!-- Один ProductCode для обеих культур (русская встраивается в английскую трансформацией).
-         build-msi.ps1 передаёт новый GUID на каждую сборку — иначе MajorUpgrade с тем же номером версии не сработает. -->
-    <ProductCode Condition="'$(ProductCode)' == ''">$([System.Guid]::NewGuid().ToString("B").ToUpperInvariant())</ProductCode>
     <!-- ICE03: DLL из Windows App SDK содержат нестандартные языковые метки — на установку не влияет -->
     <SuppressIces>ICE03;ICE61</SuppressIces>
-    <DefineConstants>PublishDir=$(PublishDir);ProductVersion=$(ProductVersion);ProductCode=$(ProductCode)</DefineConstants>
+    <DefineConstants>PublishDir=$(PublishDir);ProductVersion=$(ProductVersion)</DefineConstants>
   </PropertyGroup>
 
   <ItemGroup>

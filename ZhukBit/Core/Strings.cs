@@ -1,12 +1,21 @@
 namespace BCalc.Core;
 
-/// <summary>Язык интерфейса. Порядок не менять — хранится в settings.json числом.</summary>
-public enum AppLanguage { Ru, En }
+/// <summary>Язык интерфейса. Порядок не менять — хранится в settings.json числом. System — как язык интерфейса Windows.</summary>
+public enum AppLanguage { Ru, En, System }
 
 public static class AppLanguageExtensions
 {
-    /// <summary>Названия языков не переводятся — каждый подписан на самом себе.</summary>
-    public static string NativeName(this AppLanguage l) => l == AppLanguage.Ru ? "Русский" : "English";
+    /// <summary>Названия языков не переводятся — каждый подписан на самом себе; System — S.LanguageSystem.</summary>
+    public static string Label(this AppLanguage l, Strings s) => l switch
+    {
+        AppLanguage.Ru => "Русский",
+        AppLanguage.En => "English",
+        _ => s.LanguageSystem,
+    };
+
+    /// <summary>Язык, на котором показывать тексты: System — русский, если Windows на русском, иначе английский.</summary>
+    public static AppLanguage Resolve(this AppLanguage l) => l != AppLanguage.System ? l
+        : System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ru" ? AppLanguage.Ru : AppLanguage.En;
 }
 
 /// <summary>
@@ -63,6 +72,7 @@ public sealed class Strings
     // Настройки
     public string Language { get; init; } = "";
     public string LanguageHint { get; init; } = "";
+    public string LanguageSystem { get; init; } = "";
     public string Theme { get; init; } = "";
     public string ThemeHint { get; init; } = "";
     public string ThemeSystem { get; init; } = "";
@@ -83,7 +93,7 @@ public sealed class Strings
     public string SliderMaxHint { get; init; } = "";
     public string SliderMaxRange { get; init; } = "";
 
-    public static Strings For(AppLanguage language) => language == AppLanguage.Ru ? Ru : En;
+    public static Strings For(AppLanguage language) => language.Resolve() == AppLanguage.Ru ? Ru : En;
 
     public static readonly Strings Ru = new()
     {
@@ -127,6 +137,7 @@ public sealed class Strings
         Interval = s => s <= 0 ? "Только вручную" : s < 60 ? $"{s} с" : $"{s / 60} мин",
         Language = "Язык",
         LanguageHint = "Язык интерфейса",
+        LanguageSystem = "Как в системе",
         Theme = "Тема",
         ThemeHint = "Оформление приложения",
         ThemeSystem = "Как в системе",
@@ -189,6 +200,7 @@ public sealed class Strings
         Interval = s => s <= 0 ? "Manual only" : s < 60 ? $"{s} s" : $"{s / 60} min",
         Language = "Language",
         LanguageHint = "Interface language",
+        LanguageSystem = "System default",
         Theme = "Theme",
         ThemeHint = "App appearance",
         ThemeSystem = "System default",

@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   MSI-пакет ZhukBit.
-  * Мастер: приветствие -> для кого ставить -> папка -> ярлыки -> установка.
+  * Мастер: язык мастера -> приветствие -> для кого ставить -> папка -> ярлыки и язык программы -> установка.
+  * Язык мастера выбирается в первом окне ZbLangDlg (по умолчанию английский, свойство ZB_LANG = en / ru).
+    Тексты в en-US.wxl и ru-RU.wxl; собираются обе культуры, build-msi.ps1 берёт английский пакет и переводит
+    тексты всех окон на свойства: у английского они по умолчанию, русские ставит кнопка OK окна ZbLangDlg.
   * Для всех пользователей (ALLUSERS=1): "C:\Program Files\ZhukBit", нужны права администратора.
     Только для себя (ALLUSERS пустой): "%LOCALAPPDATA%\Programs\ZhukBit", права администратора не нужны.
     Пакет двойного назначения (Scope="perUserOrMachine"), поэтому сам по себе повышения прав не требует.
@@ -9,11 +12,13 @@
     и для x64 предлагает "Program Files (x86)".
   * Ярлыки: в меню «Пуск» (по умолчанию да) и на рабочем столе (по умолчанию нет) — галочки в мастере,
     свойства ZB_STARTMENU / ZB_DESKTOP (их можно задать и в командной строке msiexec).
+  * Язык программы: ZB_APPLANG = ru / en / system («как в системе»). Пишется в Software\ZhukBit (HKCU или HKLM —
+    как установлена программа) вместе с InstallId = ProductCode; программа применяет его один раз на каждую установку
+    (SettingsStore.ApplyInstallerLanguage). В мастере по умолчанию «как в системе»
+    (переключатель — ZbAppLanguage, в ZB_APPLANG по «Далее»); без мастера (/qn) пусто — тогда
+    ничего не пишется и язык программы не меняется.
   * MajorUpgrade: новая сборка ставится поверх старой (в том числе с тем же номером версии), старая удаляется автоматически.
   * UpgradeCode менять нельзя — по нему Windows понимает, что это то же приложение.
-  * Два языка: тексты — в en-US.wxl и ru-RU.wxl. build-msi.ps1 собирает обе культуры, английский пакет берёт за основу
-    и встраивает в него русскую трансформацию (поток "1049"); Windows Installer сам применяет её, если язык
-    интерфейса Windows — русский. Поэтому ProductCode у обеих культур один и задаётся снаружи ($(var.ProductCode)).
   Тексты в MSI хранятся в кодировке 1251 (у обоих языков), поэтому символы вне неё (например «⇄») не используются.
 -->
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
@@ -23,7 +28,6 @@
            Manufacturer="ZhukBit"
            Version="$(var.ProductVersion)"
            UpgradeCode="EF4A1AF6-E027-4ECF-AB83-C62281F6BD7C"
-           ProductCode="$(var.ProductCode)"
            Language="!(loc.ZbLanguage)"
            Codepage="1251"
            Scope="perUserOrMachine">
@@ -39,15 +43,26 @@
     <!-- Иконка в «Приложения и возможности» -->
     <Icon Id="AppIcon" SourceFile="$(var.PublishDir)\Assets\ZhukBit.ico" />
     <Property Id="ARPPRODUCTICON" Value="AppIcon" />
-    <Property Id="ARPCOMMENTS" Value="!(loc.ZbArpComments)" />
+    <!-- Secure: русский текст ставится в мастере и должен дойти до установки -->
+    <Property Id="ARPCOMMENTS" Value="!(loc.ZbArpComments)" Secure="yes" />
 
     <!-- Выбор в мастере: для кого ставить и какие ярлыки создавать.
          Secure — чтобы значения дошли до установки с повышенными правами. -->
     <Property Id="ZB_SCOPE" Value="machine" />
     <Property Id="ZB_STARTMENU" Value="1" Secure="yes" />
     <Property Id="ZB_DESKTOP" Secure="yes" />
+    <!-- Язык мастера: выбирается в первом окне, по умолчанию английский -->
+    <Property Id="ZB_LANG" Value="en" />
+    <!-- Язык программы: ru / en / system. Без значения (тихая установка) язык программы не трогаем.
+         Переключатель в мастере привязан к ZbAppLanguage (у него обязано быть значение), в ZB_APPLANG оно уходит по «Далее». -->
+    <Property Id="ZB_APPLANG" Secure="yes" />
+    <Property Id="ZbAppLanguage" Value="system" />
 
-    <!-- Мастер на основе WixUI_InstallDir без страницы лицензии; свои окна — ZbScopeDlg и ZbShortcutsDlg.
+    <InstallUISequence>
+      <Show Dialog="ZbLangDlg" Before="PrepareDlg" />
+    </InstallUISequence>
+
+    <!-- Мастер на основе WixUI_InstallDir без страницы лицензии; свои окна — ZbLangDlg, ZbScopeDlg и ZbShortcutsDlg.
          Публикации с большим Order перекрывают переходы WixUI_InstallDir. -->
     <UI>
       <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
@@ -57,6 +72,29 @@
       <Publish Dialog="InstallDirDlg" Control="Next" Event="NewDialog" Value="ZbShortcutsDlg"
                Condition="WIXUI_DONTVALIDATEPATH OR WIXUI_INSTALLDIR_VALID=&quot;1&quot;" Order="5" />
       <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="ZbShortcutsDlg" Condition="NOT Installed" Order="3" />
+
+      <!-- Выбор языка мастера. Тексты на обоих языках сразу и одинаковы в обеих культурах, поэтому build-msi.ps1 их не трогает.
+           К кнопке OK build-msi.ps1 добавляет установку русских текстов при ZB_LANG = "ru". -->
+      <Dialog Id="ZbLangDlg" Width="270" Height="120" Title="ZhukBit">
+        <Control Id="TextEn" Type="Text" X="15" Y="12" Width="240" Height="12" NoPrefix="yes"
+                 Text="Select the setup language:" />
+        <Control Id="TextRu" Type="Text" X="15" Y="25" Width="240" Height="12" NoPrefix="yes"
+                 Text="Выберите язык установки:" />
+        <Control Id="Language" Type="RadioButtonGroup" X="25" Y="44" Width="220" Height="34" Property="ZB_LANG">
+          <RadioButtonGroup Property="ZB_LANG">
+            <RadioButton Value="en" X="0" Y="0" Width="220" Height="15" Text="English" />
+            <RadioButton Value="ru" X="0" Y="17" Width="220" Height="15" Text="Русский" />
+          </RadioButtonGroup>
+        </Control>
+        <Control Id="OK" Type="PushButton" X="136" Y="92" Width="56" Height="17" Default="yes" Text="OK">
+          <!-- Язык программы, заданный в командной строке, выбран в мастере; иначе — «как в системе» -->
+          <Publish Property="ZbAppLanguage" Value="[ZB_APPLANG]" Condition="ZB_APPLANG" Order="90" />
+          <Publish Event="EndDialog" Value="Return" Order="100" />
+        </Control>
+        <Control Id="Cancel" Type="PushButton" X="199" Y="92" Width="56" Height="17" Cancel="yes" Text="Cancel">
+          <Publish Event="EndDialog" Value="Exit" />
+        </Control>
+      </Dialog>
 
       <Dialog Id="ZbScopeDlg" Width="370" Height="270" Title="!(loc.InstallDirDlg_Title)">
         <Control Id="BannerBitmap" Type="Bitmap" X="0" Y="0" Width="370" Height="44" TabSkip="no" Text="WixUI_Bmp_Banner" />
@@ -93,23 +131,36 @@
         </Control>
       </Dialog>
 
+      <!-- Ярлыки и язык программы -->
       <Dialog Id="ZbShortcutsDlg" Width="370" Height="270" Title="!(loc.InstallDirDlg_Title)">
         <Control Id="BannerBitmap" Type="Bitmap" X="0" Y="0" Width="370" Height="44" TabSkip="no" Text="WixUI_Bmp_Banner" />
         <Control Id="Title" Type="Text" X="15" Y="6" Width="290" Height="15" Transparent="yes" NoPrefix="yes"
-                 Text="!(loc.ZbShortcutsTitle)" />
+                 Text="!(loc.ZbOptionsTitle)" />
         <Control Id="Description" Type="Text" X="25" Y="23" Width="280" Height="15" Transparent="yes" NoPrefix="yes"
-                 Text="!(loc.ZbShortcutsDescription)" />
+                 Text="!(loc.ZbOptionsDescription)" />
         <Control Id="BannerLine" Type="Line" X="0" Y="44" Width="370" Height="0" />
-        <Control Id="StartMenu" Type="CheckBox" X="20" Y="60" Width="330" Height="17" Property="ZB_STARTMENU" CheckBoxValue="1"
+        <Control Id="ShortcutsLabel" Type="Text" X="20" Y="55" Width="330" Height="12" NoPrefix="yes"
+                 Text="!(loc.ZbShortcutsLabel)" />
+        <Control Id="StartMenu" Type="CheckBox" X="30" Y="70" Width="320" Height="17" Property="ZB_STARTMENU" CheckBoxValue="1"
                  Text="!(loc.ZbShortcutStartMenu)" />
-        <Control Id="Desktop" Type="CheckBox" X="20" Y="85" Width="330" Height="17" Property="ZB_DESKTOP" CheckBoxValue="1"
+        <Control Id="Desktop" Type="CheckBox" X="30" Y="90" Width="320" Height="17" Property="ZB_DESKTOP" CheckBoxValue="1"
                  Text="!(loc.ZbShortcutDesktop)" />
+        <Control Id="AppLanguageLabel" Type="Text" X="20" Y="120" Width="330" Height="24" NoPrefix="yes"
+                 Text="!(loc.ZbAppLanguageLabel)" />
+        <Control Id="AppLanguage" Type="RadioButtonGroup" X="30" Y="146" Width="320" Height="56" Property="ZbAppLanguage">
+          <RadioButtonGroup Property="ZbAppLanguage">
+            <RadioButton Value="ru" X="0" Y="0" Width="300" Height="16" Text="Русский" />
+            <RadioButton Value="en" X="0" Y="19" Width="300" Height="16" Text="English" />
+            <RadioButton Value="system" X="0" Y="38" Width="300" Height="16" Text="!(loc.ZbAppLanguageSystem)" />
+          </RadioButtonGroup>
+        </Control>
         <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="370" Height="0" />
         <Control Id="Back" Type="PushButton" X="180" Y="243" Width="56" Height="17" Text="!(loc.WixUIBack)">
           <Publish Event="NewDialog" Value="InstallDirDlg" />
         </Control>
         <Control Id="Next" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes" Text="!(loc.WixUINext)">
-          <Publish Event="NewDialog" Value="VerifyReadyDlg" />
+          <Publish Property="ZB_APPLANG" Value="[ZbAppLanguage]" Order="1" />
+          <Publish Event="NewDialog" Value="VerifyReadyDlg" Order="2" />
         </Control>
         <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Cancel="yes" Text="!(loc.WixUICancel)">
           <Publish Event="SpawnDialog" Value="CancelDlg" />
@@ -134,7 +185,7 @@
       <Component Id="StartMenuShortcut" Condition="ZB_STARTMENU">
         <Shortcut Id="StartMenuShortcut"
                   Name="ZhukBit"
-                  Description="!(loc.ZbShortcutDescription)"
+                  Description="RUB · USD · BTC"
                   Target="[INSTALLFOLDER]ZhukBit.exe"
                   WorkingDirectory="INSTALLFOLDER" />
         <RegistryValue Root="HKCU" Key="Software\ZhukBit" Name="StartMenuShortcut" Type="integer" Value="1" KeyPath="yes" />
@@ -145,15 +196,25 @@
       <Component Id="DesktopShortcut" Condition="ZB_DESKTOP">
         <Shortcut Id="DesktopShortcut"
                   Name="ZhukBit"
-                  Description="!(loc.ZbShortcutDescription)"
+                  Description="RUB · USD · BTC"
                   Target="[INSTALLFOLDER]ZhukBit.exe"
                   WorkingDirectory="INSTALLFOLDER" />
         <RegistryValue Root="HKCU" Key="Software\ZhukBit" Name="DesktopShortcut" Type="integer" Value="1" KeyPath="yes" />
       </Component>
     </StandardDirectory>
 
+    <!-- Язык программы из мастера (см. SettingsStore.ApplyInstallerLanguage). HKMU — HKLM при установке для всех,
+         HKCU — только для себя. -->
+    <Component Id="AppLanguage" Directory="INSTALLFOLDER" Condition="ZB_APPLANG">
+      <RegistryKey Root="HKMU" Key="Software\ZhukBit">
+        <RegistryValue Name="Language" Type="string" Value="[ZB_APPLANG]" KeyPath="yes" />
+        <RegistryValue Name="InstallId" Type="string" Value="[ProductCode]" />
+      </RegistryKey>
+    </Component>
+
     <Feature Id="Main" Title="ZhukBit" Level="1">
       <ComponentGroupRef Id="AppFiles" />
+      <ComponentRef Id="AppLanguage" />
       <ComponentRef Id="StartMenuShortcut" />
       <ComponentRef Id="DesktopShortcut" />
     </Feature>

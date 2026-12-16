@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Microsoft.Win32;
 using System.Text.Json.Serialization;
 using BCalc.Core;
 
@@ -35,6 +36,10 @@ public sealed class AppSettings
 
     /// <summary>Язык интерфейса; null — ещё не выбран (тогда русский).</summary>
     public AppLanguage? Language { get; set; }
+
+    /// <summary>Установка .msi, чей выбор языка уже применён (см. SettingsStore.ApplyInstallerLanguage).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? InstallId { get; set; }
     public AppTheme Theme { get; set; } = AppTheme.System;
     public RateSource Source { get; set; } = RateSource.Coinbase;
 }
@@ -76,6 +81,7 @@ public static class SettingsStore
                     settings.FeeHundredths = settings.FeeTenths * 10;
                     settings.FeeTenths = 0;
                 }
+                ApplyInstallerLanguage(settings);
                 return settings;
             }
         }
@@ -83,7 +89,45 @@ public static class SettingsStore
         {
             // Повреждённый файл — просто начинаем с настроек по умолчанию
         }
-        return new AppSettings();
+        var defaults = new AppSettings();
+        ApplyInstallerLanguage(defaults);
+        return defaults;
+    }
+
+    /// <summary>
+    /// Язык программы, выбранный в установщике .msi. Установщик пишет в Software\ZhukBit значения Language
+    /// (ru / en / system) и InstallId (ProductCode установки): в HKCU при установке «только для меня», в HKLM — «для всех».
+    /// Выбор применяется один раз для каждой установки (в том числе обновления), дальше язык меняется в настройках.
+    /// </summary>
+    private static void ApplyInstallerLanguage(AppSettings settings)
+    {
+        if (IsPortable) return;
+        try
+        {
+            foreach (var hive in new[] { RegistryHive.CurrentUser, RegistryHive.LocalMachine })
+            {
+                using var root = RegistryKey.OpenBaseKey(hive, RegistryView.Registry64);
+                using var key = root.OpenSubKey(@"Software\ZhukBit");
+                if (key?.GetValue("InstallId") is not string id || key.GetValue("Language") is not string value) continue;
+                if (id == settings.InstallId) return;
+                AppLanguage? language = value switch
+                {
+                    "ru" => AppLanguage.Ru,
+                    "en" => AppLanguage.En,
+                    "system" => AppLanguage.System,
+                    _ => null,
+                };
+                if (language is null) return;
+                settings.Language = language;
+                settings.InstallId = id;
+                Save(settings);
+                return;
+            }
+        }
+        catch
+        {
+            // Реестр недоступен — остаётся язык из настроек
+        }
     }
 
     public static void Save(AppSettings settings)

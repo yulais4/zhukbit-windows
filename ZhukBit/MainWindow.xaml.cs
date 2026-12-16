@@ -39,7 +39,8 @@ public sealed partial class MainWindow : Window
         _settings.SliderMax = Converter.ClampSliderMax(_settings.SliderMax);
         if (!AppSettings.RefreshIntervals.Contains(_settings.RefreshSeconds)) _settings.RefreshSeconds = AppSettings.DefaultRefreshSeconds;
         if (!Enum.IsDefined(_settings.Direction)) _settings.Direction = Direction.RubToBtc;
-        // По умолчанию русский — язык, на котором приложение было изначально; английский — по выбору в настройках
+        // По умолчанию русский — язык, на котором приложение было изначально; другой — по выбору в настройках
+        // или в установщике (SettingsStore.ApplyInstallerLanguage)
         if (_settings.Language is not { } lang || !Enum.IsDefined(lang)) _settings.Language = AppLanguage.Ru;
         if (!Enum.IsDefined(_settings.Theme)) _settings.Theme = AppTheme.System;
         if (!Enum.IsDefined(_settings.Source)) _settings.Source = RateSource.Coinbase;
@@ -75,8 +76,7 @@ public sealed partial class MainWindow : Window
             sel.OpacityTransition = new ScalarTransition { Duration = TimeSpan.FromMilliseconds(200) };
 
         // Настройки: язык, тема, источник
-        LanguageBox.ItemsSource = Enum.GetValues<AppLanguage>().Select(l => l.NativeName()).ToList();
-        LanguageBox.SelectedIndex = (int)_settings.Language!.Value;
+        UpdateLanguageItems();
         SourceRadio(_settings.Source).IsChecked = true;
         ConverterView.RenderTransform = new TranslateTransform();
         SettingsView.RenderTransform = new TranslateTransform();
@@ -519,6 +519,23 @@ public sealed partial class MainWindow : Window
         _settings.Language = (AppLanguage)LanguageBox.SelectedIndex;
         ApplyLanguage();
         SettingsStore.Save(_settings);
+        // Подпись «Как в системе» сменила язык — список пересобирается после обработки выбора, а не внутри неё
+        DispatcherQueue.TryEnqueue(UpdateLanguageItems);
+    }
+
+    /// <summary>Список языков: названия языков постоянные, «Как в системе» — на текущем языке.</summary>
+    private void UpdateLanguageItems()
+    {
+        _syncing = true;
+        try
+        {
+            LanguageBox.ItemsSource = Enum.GetValues<AppLanguage>().Select(l => l.Label(S)).ToList();
+            LanguageBox.SelectedIndex = (int)_settings.Language!.Value;
+        }
+        finally
+        {
+            _syncing = false;
+        }
     }
 
     private void ThemeBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
